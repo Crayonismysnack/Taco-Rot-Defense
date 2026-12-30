@@ -24,6 +24,14 @@ canvas{display:block;width:100%;height:auto;touch-action:none;user-select:none}
 .card p{line-height:1.45;color:#e6f0f8}
 .instructions{text-align:left;background:rgba(0,0,0,.22);border-radius:14px;padding:12px 16px;margin:14px 0;line-height:1.55}
 .hidden{display:none !important}
+#rollScreen{background:rgba(7,13,20,.72);z-index:30}
+#rollCard{text-align:center}
+#rollDice{font-size:74px;display:inline-block;animation:rollShake .12s infinite alternate}
+@keyframes rollShake{from{transform:rotate(-14deg) translateY(0)}to{transform:rotate(14deg) translateY(-8px)}}
+#rollUnit{font-size:64px;line-height:1.15;min-height:74px}
+#rollName{font-size:24px;font-weight:900}
+#rollRarity{display:inline-block;margin-top:6px;padding:4px 14px;border-radius:999px;font-weight:900;color:#14202b}
+#rollHint{color:#d9e6f2;font-weight:bold;margin-top:10px}
 #controls{display:grid;grid-template-columns:1.35fr 1fr .75fr .75fr;gap:8px;margin-top:9px}
 button{border:0;border-radius:14px;padding:13px 8px;font-size:clamp(14px,3vw,18px);font-weight:900;color:#14202b;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .08s,filter .15s}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
@@ -66,7 +74,7 @@ h1{font-size:22px}
 </head>
 <body>
 <main id="game">
-<header><h1>🌮 Taco Rot Defense <small style="font-size:11px;opacity:.6">v1.4</small></h1><div class="subtitle">Summon. Place. Upgrade. Protect the tacos.</div></header>
+<header><h1>🌮 Taco Rot Defense <small style="font-size:11px;opacity:.6">v1.5</small></h1><div class="subtitle">Summon. Place. Upgrade. Protect the tacos.</div></header>
 <section id="hud">
 <div class="stat"><span>Coins</span><b id="coins">0</b></div>
 <div class="stat"><span>Lives</span><b id="lives">0</b></div>
@@ -80,7 +88,7 @@ h1{font-size:22px}
 <div id="startScreen" class="overlay"><div class="card">
 <h2>🌮 Taco Rot Defense</h2>
 <p>The rotters are coming for Crayon's legendary taco stand!</p>
-<div class="instructions">🎲 <b>Summon</b> random defenders.<br>👆 Tap a glowing tile to place your defender.<br>⬆️ Tap a placed defender, then upgrade it.<br>👑 Every 5th wave has a boss.<br>✨ There is a secret summon with <b>0.5%</b> odds.<br>❤️ Don't let enemies reach the taco stand.</div>
+<div class="instructions">🎲 <b>Roll the dice</b> for a random defender — rarity label shows what you pulled!<br>👆 Tap a glowing tile to place your defender.<br>⬆️ Tap a placed defender, then upgrade it.<br>👑 Every 5th wave has a boss.<br>✨ There is a secret summon with <b>0.5%</b> odds.<br>❤️ Don't let enemies reach the taco stand.</div>
 <button id="startBtn" class="bigBtn">▶ Start Defending</button>
 </div></div>
 <div id="gameOverScreen" class="overlay hidden"><div class="card">
@@ -89,9 +97,16 @@ h1{font-size:22px}
 <div class="instructions" id="finalDetails"></div>
 <button id="restartBtn" class="bigBtn">🔁 Play Again</button>
 </div></div>
+<div id="rollScreen" class="overlay hidden"><div class="card" id="rollCard">
+<div id="rollDice">🎲</div>
+<div id="rollUnit">❓</div>
+<div id="rollName">Rolling...</div>
+<div><span id="rollRarity">???</span></div>
+<div id="rollHint">Rolling the dice...</div>
+</div></div>
 </section>
 <section id="controls">
-<button id="summonBtn">🎲 Summon<br><small>50 coins</small></button>
+<button id="summonBtn">🎲 Roll<br><small>50 coins</small></button>
 <button id="waveBtn">▶ Start Wave</button>
 <button id="pauseBtn">⏸ Pause</button>
 <button id="speedBtn">⏩ 1×</button>
@@ -105,7 +120,7 @@ h1{font-size:22px}
 "use strict";
 const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d"),W=canvas.width,H=canvas.height;
 const $=id=>document.getElementById(id);
-const ui={coins:$("coins"),lives:$("lives"),wave:$("wave"),best:$("best"),combo:$("combo"),enemiesLeft:$("enemiesLeft"),message:$("message"),selectedInfo:$("selectedInfo"),summonBtn:$("summonBtn"),waveBtn:$("waveBtn"),pauseBtn:$("pauseBtn"),speedBtn:$("speedBtn"),upgradeBtn:$("upgradeBtn"),startScreen:$("startScreen"),gameOverScreen:$("gameOverScreen"),startBtn:$("startBtn"),restartBtn:$("restartBtn"),finalStats:$("finalStats"),finalDetails:$("finalDetails")};
+const ui={coins:$("coins"),lives:$("lives"),wave:$("wave"),best:$("best"),combo:$("combo"),enemiesLeft:$("enemiesLeft"),message:$("message"),selectedInfo:$("selectedInfo"),summonBtn:$("summonBtn"),waveBtn:$("waveBtn"),pauseBtn:$("pauseBtn"),speedBtn:$("speedBtn"),upgradeBtn:$("upgradeBtn"),startScreen:$("startScreen"),gameOverScreen:$("gameOverScreen"),startBtn:$("startBtn"),restartBtn:$("restartBtn"),finalStats:$("finalStats"),finalDetails:$("finalDetails"),rollScreen:$("rollScreen"),rollDice:$("rollDice"),rollUnit:$("rollUnit"),rollName:$("rollName"),rollRarity:$("rollRarity"),rollHint:$("rollHint")};
 const SUMMON_COST=50,SECRET_CHANCE=0.005;
 const path=[{x:-50,y:105},{x:180,y:105},{x:180,y:275},{x:430,y:275},{x:430,y:115},{x:680,y:115},{x:680,y:420},{x:858,y:420}];
 const buildSpots=[{x:105,y:195},{x:270,y:185},{x:270,y:365},{x:350,y:185},{x:525,y:205},{x:590,y:315},{x:770,y:205},{x:770,y:330},{x:90,y:275},{x:350,y:365},{x:615,y:475},{x:790,y:475}];
@@ -150,17 +165,33 @@ const cost=upgradeCost(d);
 ui.selectedInfo.innerHTML=`<span style="color:${rarityColor(d.rarity)}">${d.emoji} ${d.name} (${d.rarity})</span> • Level ${d.level}/5 • Damage ${Math.round(d.damage)} • Range ${Math.round(d.range)} • Kills ${d.kills}`;
 if(cost===null){ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⭐ MAX LEVEL"}
 else{ui.upgradeBtn.disabled=game.coins<cost||game.over;ui.upgradeBtn.textContent=`⬆️ Upgrade to Level ${d.level+1} — ${cost} coins`}}
+let rolling=false;
+function showRollUnit(t){ui.rollUnit.textContent=t.emoji;ui.rollName.textContent=t.name;ui.rollName.style.color=rarityColor(t.rarity);ui.rollRarity.textContent=t.rarity.toUpperCase();ui.rollRarity.style.background=rarityColor(t.rarity)}
 function summonDefender(){
-if(!game.started||game.over||game.pendingDefender)return;
-if(game.coins<SUMMON_COST){setMessage("❌ You need 50 coins to summon!");return}
+if(!game.started||game.over||game.pendingDefender||rolling)return;
+if(game.coins<SUMMON_COST){setMessage("❌ You need 50 coins to roll!");return}
 if(game.defenders.length>=buildSpots.length){setMessage("🏰 Every build tile is full! Upgrade your defenders.");return}
-game.coins-=SUMMON_COST;let chosen;
-if(Math.random()<SECRET_CHANCE){chosen=secretDefender;game.secretFound=true;game.shake=Math.max(game.shake,14);burst(W/2,H/2,"#00f5d4",90,260);addFloatingText(W/2,190,"✨ SECRET SUMMON! ✨","#00f5d4",34);setMessage("👑 <b>SECRET SUMMON!</b> You pulled the <b>GALAXY BRAINROT KING!</b> Place him somewhere legendary!")}
+game.coins-=SUMMON_COST;rolling=true;updateUI();
+let chosen;
+if(Math.random()<SECRET_CHANCE){chosen=secretDefender}
 else{const total=defenderTypes.reduce((s,d)=>s+d.chance,0);let roll=Math.random()*total;chosen=defenderTypes[0];
-for(const t of defenderTypes){roll-=t.chance;if(roll<=0){chosen=t;break}}
-setMessage(`🎲 You summoned <b style="color:${rarityColor(chosen.rarity)}">${chosen.emoji} ${chosen.name}</b> (${chosen.rarity})! Tap a glowing tile to place it.`);
+for(const t of defenderTypes){roll-=t.chance;if(roll<=0){chosen=t;break}}}
+ui.rollScreen.classList.remove("hidden");
+ui.rollDice.style.animation="rollShake .12s infinite alternate";
+ui.rollHint.textContent="🎲 Rolling the dice...";
+setMessage("🎲 Rolling...");
+const pool=[...defenderTypes,secretDefender];
+const spin=setInterval(()=>{showRollUnit(pool[Math.floor(Math.random()*pool.length)])},85);
+setTimeout(()=>{
+clearInterval(spin);showRollUnit(chosen);
+ui.rollDice.style.animation="none";ui.rollDice.textContent="🎲";
+ui.rollHint.textContent="👆 Tap a glowing tile to place it where you want!";
+if(chosen.rarity==="SECRET"){game.secretFound=true;game.shake=Math.max(game.shake,14);burst(W/2,H/2,"#00f5d4",90,260);addFloatingText(W/2,190,"✨ SECRET SUMMON! ✨","#00f5d4",34);setMessage("👑 <b>SECRET SUMMON!</b> You rolled the <b>GALAXY BRAINROT KING!</b> Place him somewhere legendary!")}
+else{setMessage(`🎲 You rolled <b style="color:${rarityColor(chosen.rarity)}">${chosen.emoji} ${chosen.name}</b> (${chosen.rarity})! Tap a glowing tile to place it.`);
 if(chosen.rarity==="Legendary"||chosen.rarity==="Mythic"){burst(W/2,H/2,rarityColor(chosen.rarity),55,210);game.shake=Math.max(game.shake,7)}}
-game.pendingDefender=cloneDefender(chosen);game.selectedDefender=null;updateUI()}
+game.pendingDefender=cloneDefender(chosen);game.selectedDefender=null;rolling=false;updateUI();
+setTimeout(()=>ui.rollScreen.classList.add("hidden"),1100);
+},1250)}
 function makeEnemy(wave,boss=false){
 let type;
 if(boss)type={name:"MEGA ROT KING",emoji:"👹",hp:1000,speed:31,reward:300,damage:10,size:48};
@@ -284,9 +315,11 @@ roundedRect(d.x-31,d.y-31,62,62,16);ctx.fill();ctx.stroke();
 const bob=Math.sin(d.pulse)*2.5;
 ctx.font=d.rarity==="SECRET"?"39px Arial":"36px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
 ctx.fillText(d.emoji,d.x,d.y-5+bob);
+ctx.fillStyle=rarityColor(d.rarity);roundedRect(d.x-30,d.y-44,60,15,7);ctx.fill();
+ctx.fillStyle="#14202b";ctx.font="bold 10px Arial";ctx.fillText(d.rarity.toUpperCase(),d.x,d.y-36);
 ctx.fillStyle="#14202b";ctx.font="bold 13px Arial";ctx.fillText("Lv."+d.level,d.x,d.y+22);
 ctx.fillStyle=rarityColor(d.rarity);
-for(let i=0;i<d.level;i++){ctx.beginPath();ctx.arc(d.x-18+i*9,d.y-38,3.4,0,Math.PI*2);ctx.fill()}
+for(let i=0;i<d.level;i++){ctx.beginPath();ctx.arc(d.x-18+i*9,d.y+38,3.4,0,Math.PI*2);ctx.fill()}
 if(d.rarity==="SECRET"){ctx.font="19px Arial";ctx.fillText("✨",d.x-28,d.y-28+Math.sin(game.time*6)*3);ctx.fillText("✨",d.x+28,d.y-22+Math.cos(game.time*6)*3)}}}
 function drawEnemies(){
 for(const e of [...game.enemies].sort((a,b)=>a.y-b.y)){
