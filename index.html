@@ -37,7 +37,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #selectedInfo{margin-top:8px;min-height:42px;background:rgba(16,24,32,.75);border:2px dashed rgba(255,255,255,.2);border-radius:14px;padding:9px 12px;text-align:center;color:#e8f2fa;font-weight:bold}
 #upgradeBtn{width:100%;margin-top:8px;background:linear-gradient(180deg,#ffb3ba,var(--red));color:white}
 .keys{text-align:center;color:#bcd0e3;font-size:13px;margin:9px 0 2px}
-@media (max-width:650px){body{padding:6px}#hud{grid-template-columns:repeat(3,1fr)}#controls{grid-template-columns:1fr 1fr}.card{padding:16px}.instructions{font-size:14px}}
+@media (max-width:650px){
+body{padding:8px 8px 16px}
+header{margin:2px 0 8px}
+h1{font-size:30px}
+.subtitle{font-size:13px}
+#hud{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.stat{padding:6px 2px;border-radius:11px}
+.stat span{font-size:10px}
+#canvasWrap{border-width:3px;border-radius:14px}
+.overlay{padding:10px;overflow-y:auto}
+.card{padding:16px 14px;border-radius:18px;max-height:100%;overflow-y:auto}
+.card h2{font-size:28px}
+.card p{font-size:14px;margin:6px 0}
+.instructions{font-size:13.5px;padding:10px 12px;margin:10px 0;line-height:1.5}
+.bigBtn{font-size:19px;padding:14px}
+#controls{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#controls button{min-height:56px;padding:10px 6px;border-radius:13px}
+#message{min-height:0;margin-top:10px;padding:11px 12px;font-size:14.5px}
+#selectedInfo{min-height:0;margin-top:8px;padding:10px 12px;font-size:14px}
+#upgradeBtn{min-height:52px;margin-top:8px;font-size:16px}
+.keys{display:none}
+}
 </style>
 </head>
 <body>
