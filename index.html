@@ -66,7 +66,7 @@ h1{font-size:22px}
 </head>
 <body>
 <main id="game">
-<header><h1>🌮 Taco Rot Defense <small style="font-size:11px;opacity:.6">v1.3</small></h1><div class="subtitle">Summon. Place. Upgrade. Protect the tacos.</div></header>
+<header><h1>🌮 Taco Rot Defense <small style="font-size:11px;opacity:.6">v1.4</small></h1><div class="subtitle">Summon. Place. Upgrade. Protect the tacos.</div></header>
 <section id="hud">
 <div class="stat"><span>Coins</span><b id="coins">0</b></div>
 <div class="stat"><span>Lives</span><b id="lives">0</b></div>
@@ -115,7 +115,7 @@ const defenderTypes=[
 {id:"avocado",name:"Avocado Sniper",emoji:"🥑",rarity:"Rare",chance:17,damage:38,range:215,fireRate:1.55,projectileSpeed:650,color:"#6bf178",splash:0},
 {id:"pepper",name:"Pepper Cannon",emoji:"🌶️",rarity:"Epic",chance:9,damage:30,range:155,fireRate:1.05,projectileSpeed:470,color:"#ff7b00",splash:58},
 {id:"golden",name:"Golden Taco Titan",emoji:"🌮",rarity:"Legendary",chance:4.5,damage:68,range:190,fireRate:0.82,projectileSpeed:590,color:"#ffe45e",splash:42},
-{id:"nacho",name:"Nacho Storm",emoji:"🧀",rarity:"Mythic",chance:2.5,damage:48,range:175,fireRate:0.42,projectileSpeed:620,color:"#c77dff",splash:34}];
+{id:"nacho",name:"Nacho Storm",emoji:"🫔",rarity:"Mythic",chance:2.5,damage:48,range:175,fireRate:0.42,projectileSpeed:620,color:"#c77dff",splash:34}];
 const secretDefender={id:"secret",name:"GALAXY BRAINROT KING",emoji:"👑",rarity:"SECRET",damage:145,range:245,fireRate:0.38,projectileSpeed:760,color:"#00f5d4",splash:78};
 const enemyTypes=[
 {name:"Rotter",emoji:"🧟",hp:42,speed:48,reward:9,damage:1,size:25},
@@ -127,7 +127,8 @@ const enemyTypes=[
 let game,lastTime=performance.now();
 function freshGame(){return{started:false,over:false,paused:false,speed:1,coins:200,lives:20,wave:0,best:Number(localStorage.getItem("tacoRotBestWave")||0),waveActive:false,spawnQueue:[],spawnTimer:0,defenders:[],enemies:[],projectiles:[],particles:[],floatingTexts:[],pendingDefender:null,selectedDefender:null,kills:0,totalEarned:0,combo:0,comboTimer:0,bestCombo:0,shake:0,flash:0,time:0,secretFound:false}}
 game=freshGame();
-function cloneDefender(t){return{...t,level:1,cooldown:0,x:0,y:0,spotIndex:-1,kills:0,pulse:Math.random()*Math.PI*2}}
+function baseUpgradeCost(r){return r==="SECRET"?400:r==="Mythic"?250:r==="Legendary"?200:r==="Epic"?150:r==="Rare"?110:70}
+function cloneDefender(t){return{...t,level:1,upgradeCostValue:baseUpgradeCost(t.rarity),cooldown:0,x:0,y:0,spotIndex:-1,kills:0,pulse:Math.random()*Math.PI*2}}
 function rarityColor(r){return{Common:"#d7dee8",Rare:"#35a7ff",Epic:"#b388ff",Legendary:"#ffd166",Mythic:"#ff70a6",SECRET:"#00f5d4"}[r]||"white"}
 function setMessage(t){ui.message.innerHTML=t}
 function comboMultiplier(){return 1+Math.min(game.combo,50)*0.04}
@@ -140,13 +141,13 @@ ui.waveBtn.innerHTML=game.waveActive?"🌊 Wave Running":"▶ Start Wave";
 ui.pauseBtn.textContent=game.paused?"▶ Resume":"⏸ Pause";
 ui.speedBtn.textContent=game.speed===1?"⏩ 1×":"⏩ 2×";
 updateSelectedUI();}
-function upgradeCost(d){if(!d||d.level>=5)return null;const base=d.rarity==="SECRET"?500:d.rarity==="Mythic"?320:d.rarity==="Legendary"?260:d.rarity==="Epic"?190:d.rarity==="Rare"?140:90;return Math.round(base*Math.pow(1.65,d.level-1))}
+function upgradeCost(d){if(!d||d.level>=5)return null;if(!d.upgradeCostValue)d.upgradeCostValue=baseUpgradeCost(d.rarity);return d.upgradeCostValue}
 function updateSelectedUI(){
 const d=game.selectedDefender;
 if(game.pendingDefender){const p=game.pendingDefender;ui.selectedInfo.innerHTML=`Placing: <span style="color:${rarityColor(p.rarity)}">${p.emoji} ${p.name} (${p.rarity})</span> — tap a glowing tile.`;ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⬆️ Place Defender First";return}
 if(!d){ui.selectedInfo.textContent="No defender selected.";ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⬆️ Upgrade Selected Defender";return}
 const cost=upgradeCost(d);
-ui.selectedInfo.innerHTML=`<span style="color:${rarityColor(d.rarity)}">${d.emoji} ${d.name}</span> • Level ${d.level}/5 • Damage ${Math.round(d.damage)} • Range ${Math.round(d.range)} • Kills ${d.kills}`;
+ui.selectedInfo.innerHTML=`<span style="color:${rarityColor(d.rarity)}">${d.emoji} ${d.name} (${d.rarity})</span> • Level ${d.level}/5 • Damage ${Math.round(d.damage)} • Range ${Math.round(d.range)} • Kills ${d.kills}`;
 if(cost===null){ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⭐ MAX LEVEL"}
 else{ui.upgradeBtn.disabled=game.coins<cost||game.over;ui.upgradeBtn.textContent=`⬆️ Upgrade to Level ${d.level+1} — ${cost} coins`}}
 function summonDefender(){
@@ -352,7 +353,7 @@ const d=game.selectedDefender;if(!d||game.over)return;
 const cost=upgradeCost(d);
 if(cost===null){setMessage("⭐ That defender is already MAX LEVEL!");return}
 if(game.coins<cost){setMessage(`❌ Upgrade costs ${cost} coins.`);return}
-game.coins-=cost;d.level++;d.damage*=1.48;d.range*=1.07;d.fireRate*=0.92;d.splash=d.splash?d.splash*1.12:0;
+game.coins-=cost;d.level++;d.upgradeCostValue=d.level>=5?null:Math.round(cost*1.55);d.damage*=1.48;d.range*=1.07;d.fireRate*=0.92;d.splash=d.splash?d.splash*1.12:0;
 burst(d.x,d.y,"#ffd166",55,230);ringBurst(d.x,d.y,"#ffffff",68);
 addFloatingText(d.x,d.y-62,`⬆️ LEVEL ${d.level}!`,"#ffd166",25);game.shake=Math.max(game.shake,5);
 setMessage(`⬆️ <b>${d.emoji} ${d.name}</b> upgraded to <b>Level ${d.level}</b>!`);updateUI()}

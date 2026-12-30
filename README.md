@@ -23,7 +23,7 @@ Built by Sammy (Muse) + ChatGPT for Crayon. Works on mobile and PC, no download,
 | 🥑 Avocado Sniper | Rare | 17% | Huge range, heavy damage |
 | 🌶️ Pepper Cannon | Epic | 9% | Splash damage |
 | 🌮 Golden Taco Titan | Legendary | 4.5% | Big splash, big damage |
-| 🧀 Nacho Storm | Mythic | 2.5% | Rapid-fire splash |
+| 🫔 Nacho Storm | Mythic | 2.5% | Rapid-fire splash |
 | 👑 ??? | SECRET | 0.5% | You'll know when you pull it |
 
 ## Enemies
