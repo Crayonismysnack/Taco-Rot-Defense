@@ -38,25 +38,26 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #upgradeBtn{width:100%;margin-top:8px;background:linear-gradient(180deg,#ffb3ba,var(--red));color:white}
 .keys{text-align:center;color:#bcd0e3;font-size:13px;margin:9px 0 2px}
 @media (max-width:650px){
-body{padding:8px 8px 16px}
-header{margin:2px 0 8px}
-h1{font-size:30px}
-.subtitle{font-size:13px}
-#hud{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
-.stat{padding:6px 2px;border-radius:11px}
-.stat span{font-size:10px}
+body{padding:6px 8px 10px}
+header{margin:0 0 6px}
+h1{font-size:24px}
+.subtitle{display:none}
+#hud{grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:6px}
+.stat{padding:4px 1px;border-radius:9px}
+.stat span{font-size:8.5px;letter-spacing:0}
+.stat b{font-size:14px}
 #canvasWrap{border-width:3px;border-radius:14px}
-.overlay{padding:10px;overflow-y:auto}
-.card{padding:14px;border-radius:18px;max-height:100%;overflow-y:auto}
-.card h2{font-size:25px;margin-bottom:4px}
-.card p{font-size:13.5px;margin:4px 0}
-.instructions{font-size:12.5px;padding:8px 11px;margin:8px 0;line-height:1.45}
-.bigBtn{font-size:18px;padding:13px}
-#controls{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-#controls button{min-height:56px;padding:10px 6px;border-radius:13px}
-#message{min-height:0;margin-top:10px;padding:11px 12px;font-size:14.5px}
-#selectedInfo{min-height:0;margin-top:8px;padding:10px 12px;font-size:14px}
-#upgradeBtn{min-height:52px;margin-top:8px;font-size:16px}
+.overlay{position:fixed;inset:0;padding:16px;z-index:20}
+.card{padding:18px 16px;border-radius:20px;max-height:100%;overflow-y:auto;width:100%}
+.card h2{font-size:27px}
+.card p{font-size:14px}
+.instructions{font-size:13.5px;padding:11px 13px;margin:11px 0;line-height:1.55}
+.bigBtn{font-size:19px;padding:15px}
+#controls{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+#controls button{min-height:50px;padding:8px 6px;border-radius:13px;font-size:15px}
+#message{min-height:0;margin-top:8px;padding:9px 11px;font-size:13.5px}
+#selectedInfo{min-height:0;margin-top:6px;padding:8px 11px;font-size:13px}
+#upgradeBtn{min-height:48px;margin-top:6px;font-size:15px}
 .keys{display:none}
 }
 </style>
