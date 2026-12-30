@@ -43,7 +43,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bigBtn{background:linear-gradient(180deg,#ffe29a,var(--gold));width:100%;font-size:22px;padding:15px}
 #message{min-height:48px;margin-top:9px;background:rgba(32,45,59,.95);border-radius:14px;padding:10px 12px;text-align:center;font-weight:bold;line-height:1.35}
 #selectedInfo{margin-top:8px;min-height:42px;background:rgba(16,24,32,.75);border:2px dashed rgba(255,255,255,.2);border-radius:14px;padding:9px 12px;text-align:center;color:#e8f2fa;font-weight:bold}
-#upgradeBtn{width:100%;margin-top:8px;background:linear-gradient(180deg,#ffb3ba,var(--red));color:white}
+#towerActions{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-top:8px}
+#upgradeBtn{width:100%;background:linear-gradient(180deg,#ffb3ba,var(--red));color:white}
+#sellBtn{width:100%;background:linear-gradient(180deg,#ffe29a,#f4a261);color:#14202b}
 .keys{text-align:center;color:#bcd0e3;font-size:13px;margin:9px 0 2px}
 @media (max-width:650px){
 html,body{height:100dvh;overflow:hidden}
@@ -67,14 +69,16 @@ h1{font-size:22px}
 #controls button{min-height:52px;padding:6px 3px;border-radius:12px;font-size:13.5px;line-height:1.2}
 #message{min-height:0;margin-top:7px;padding:8px 10px;font-size:13px}
 #selectedInfo{min-height:0;margin-top:5px;padding:7px 10px;font-size:12.5px}
-#upgradeBtn{min-height:46px;margin-top:5px;font-size:14.5px}
+#towerActions{margin-top:5px;gap:6px}
+#upgradeBtn{min-height:46px;font-size:14.5px}
+#sellBtn{min-height:46px;font-size:14.5px}
 .keys{display:none}
 }
 </style>
 </head>
 <body>
 <main id="game">
-<header><h1>🌮 Taco Rot Defense <small style="font-size:11px;opacity:.6">v1.5</small></h1><div class="subtitle">Summon. Place. Upgrade. Protect the tacos.</div></header>
+<header><button id="muteBtn" style="float:right;padding:6px 10px;font-size:16px">🔊</button><h1>🌮 Taco Rot Defense <small style="font-size:11px;opacity:.6">v1.6</small></h1><div class="subtitle">Summon. Place. Upgrade. Protect the tacos.</div></header>
 <section id="hud">
 <div class="stat"><span>Coins</span><b id="coins">0</b></div>
 <div class="stat"><span>Lives</span><b id="lives">0</b></div>
@@ -113,14 +117,14 @@ h1{font-size:22px}
 </section>
 <div id="message">Press Start Defending!</div>
 <div id="selectedInfo">No defender selected.</div>
-<button id="upgradeBtn" disabled>⬆️ Upgrade Selected Defender</button>
+<div id="towerActions"><button id="upgradeBtn" disabled>⬆️ Upgrade Selected Defender</button><button id="sellBtn" disabled>💰 Sell</button></div>
 <div class="keys">PC controls: <b>R</b> summon • <b>Space</b> start wave • <b>P</b> pause • <b>F</b> speed • <b>U</b> upgrade</div>
 </main>
 <script>
 "use strict";
 const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d"),W=canvas.width,H=canvas.height;
 const $=id=>document.getElementById(id);
-const ui={coins:$("coins"),lives:$("lives"),wave:$("wave"),best:$("best"),combo:$("combo"),enemiesLeft:$("enemiesLeft"),message:$("message"),selectedInfo:$("selectedInfo"),summonBtn:$("summonBtn"),waveBtn:$("waveBtn"),pauseBtn:$("pauseBtn"),speedBtn:$("speedBtn"),upgradeBtn:$("upgradeBtn"),startScreen:$("startScreen"),gameOverScreen:$("gameOverScreen"),startBtn:$("startBtn"),restartBtn:$("restartBtn"),finalStats:$("finalStats"),finalDetails:$("finalDetails"),rollScreen:$("rollScreen"),rollDice:$("rollDice"),rollUnit:$("rollUnit"),rollName:$("rollName"),rollRarity:$("rollRarity"),rollHint:$("rollHint")};
+const ui={coins:$("coins"),lives:$("lives"),wave:$("wave"),best:$("best"),combo:$("combo"),enemiesLeft:$("enemiesLeft"),message:$("message"),selectedInfo:$("selectedInfo"),summonBtn:$("summonBtn"),waveBtn:$("waveBtn"),pauseBtn:$("pauseBtn"),speedBtn:$("speedBtn"),upgradeBtn:$("upgradeBtn"),startScreen:$("startScreen"),gameOverScreen:$("gameOverScreen"),startBtn:$("startBtn"),restartBtn:$("restartBtn"),finalStats:$("finalStats"),finalDetails:$("finalDetails"),rollScreen:$("rollScreen"),rollDice:$("rollDice"),rollUnit:$("rollUnit"),rollName:$("rollName"),rollRarity:$("rollRarity"),rollHint:$("rollHint"),sellBtn:$("sellBtn"),muteBtn:$("muteBtn")};
 const SUMMON_COST=50,SECRET_CHANCE=0.005;
 const path=[{x:-50,y:105},{x:180,y:105},{x:180,y:275},{x:430,y:275},{x:430,y:115},{x:680,y:115},{x:680,y:420},{x:858,y:420}];
 const buildSpots=[{x:105,y:195},{x:270,y:185},{x:270,y:365},{x:350,y:185},{x:525,y:205},{x:590,y:315},{x:770,y:205},{x:770,y:330},{x:90,y:275},{x:350,y:365},{x:615,y:475},{x:790,y:475}];
@@ -143,7 +147,7 @@ let game,lastTime=performance.now();
 function freshGame(){return{started:false,over:false,paused:false,speed:1,coins:200,lives:20,wave:0,best:Number(localStorage.getItem("tacoRotBestWave")||0),waveActive:false,spawnQueue:[],spawnTimer:0,defenders:[],enemies:[],projectiles:[],particles:[],floatingTexts:[],pendingDefender:null,selectedDefender:null,kills:0,totalEarned:0,combo:0,comboTimer:0,bestCombo:0,shake:0,flash:0,time:0,secretFound:false}}
 game=freshGame();
 function baseUpgradeCost(r){return r==="SECRET"?400:r==="Mythic"?250:r==="Legendary"?200:r==="Epic"?150:r==="Rare"?110:70}
-function cloneDefender(t){return{...t,level:1,upgradeCostValue:baseUpgradeCost(t.rarity),cooldown:0,x:0,y:0,spotIndex:-1,kills:0,pulse:Math.random()*Math.PI*2}}
+function cloneDefender(t){return{...t,level:1,upgradeCostValue:baseUpgradeCost(t.rarity),invested:50,cooldown:0,x:0,y:0,spotIndex:-1,kills:0,pulse:Math.random()*Math.PI*2}}
 function rarityColor(r){return{Common:"#d7dee8",Rare:"#35a7ff",Epic:"#b388ff",Legendary:"#ffd166",Mythic:"#ff70a6",SECRET:"#00f5d4"}[r]||"white"}
 function setMessage(t){ui.message.innerHTML=t}
 function comboMultiplier(){return 1+Math.min(game.combo,50)*0.04}
@@ -156,13 +160,15 @@ ui.waveBtn.innerHTML=game.waveActive?"🌊 Wave Running":"▶ Start Wave";
 ui.pauseBtn.textContent=game.paused?"▶ Resume":"⏸ Pause";
 ui.speedBtn.textContent=game.speed===1?"⏩ 1×":"⏩ 2×";
 updateSelectedUI();}
+function sellValue(d){return d?Math.round((d.invested||50)*0.7):0}
 function upgradeCost(d){if(!d||d.level>=5)return null;if(!d.upgradeCostValue)d.upgradeCostValue=baseUpgradeCost(d.rarity);return d.upgradeCostValue}
 function updateSelectedUI(){
 const d=game.selectedDefender;
-if(game.pendingDefender){const p=game.pendingDefender;ui.selectedInfo.innerHTML=`Placing: <span style="color:${rarityColor(p.rarity)}">${p.emoji} ${p.name} (${p.rarity})</span> — tap a glowing tile.`;ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⬆️ Place Defender First";return}
-if(!d){ui.selectedInfo.textContent="No defender selected.";ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⬆️ Upgrade Selected Defender";return}
+if(game.pendingDefender){const p=game.pendingDefender;ui.selectedInfo.innerHTML=`Placing: <span style="color:${rarityColor(p.rarity)}">${p.emoji} ${p.name} (${p.rarity})</span> — tap a glowing tile.`;ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⬆️ Place Defender First";ui.sellBtn.disabled=true;ui.sellBtn.textContent="💰 Sell";return}
+if(!d){ui.selectedInfo.textContent="No defender selected.";ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⬆️ Upgrade Selected Defender";ui.sellBtn.disabled=true;ui.sellBtn.textContent="💰 Sell";return}
 const cost=upgradeCost(d);
 ui.selectedInfo.innerHTML=`<span style="color:${rarityColor(d.rarity)}">${d.emoji} ${d.name} (${d.rarity})</span> • Level ${d.level}/5 • Damage ${Math.round(d.damage)} • Range ${Math.round(d.range)} • Kills ${d.kills}`;
+ui.sellBtn.disabled=game.over;ui.sellBtn.textContent=`💰 Sell +${sellValue(d)}`;
 if(cost===null){ui.upgradeBtn.disabled=true;ui.upgradeBtn.textContent="⭐ MAX LEVEL"}
 else{ui.upgradeBtn.disabled=game.coins<cost||game.over;ui.upgradeBtn.textContent=`⬆️ Upgrade to Level ${d.level+1} — ${cost} coins`}}
 let rolling=false;
@@ -181,9 +187,9 @@ ui.rollDice.style.animation="rollShake .12s infinite alternate";
 ui.rollHint.textContent="🎲 Rolling the dice...";
 setMessage("🎲 Rolling...");
 const pool=[...defenderTypes,secretDefender];
-const spin=setInterval(()=>{showRollUnit(pool[Math.floor(Math.random()*pool.length)])},85);
+const spin=setInterval(()=>{showRollUnit(pool[Math.floor(Math.random()*pool.length)]);sfx.rollTick()},85);
 setTimeout(()=>{
-clearInterval(spin);showRollUnit(chosen);
+clearInterval(spin);showRollUnit(chosen);sfx.reveal(chosen.rarity);
 ui.rollDice.style.animation="none";ui.rollDice.textContent="🎲";
 ui.rollHint.textContent="👆 Tap a glowing tile to place it where you want!";
 if(chosen.rarity==="SECRET"){game.secretFound=true;game.shake=Math.max(game.shake,14);burst(W/2,H/2,"#00f5d4",90,260);addFloatingText(W/2,190,"✨ SECRET SUMMON! ✨","#00f5d4",34);setMessage("👑 <b>SECRET SUMMON!</b> You rolled the <b>GALAXY BRAINROT KING!</b> Place him somewhere legendary!")}
@@ -207,7 +213,7 @@ game.wave++;game.waveActive=true;game.spawnTimer=0;
 const count=7+game.wave*2;game.spawnQueue=[];
 for(let i=0;i<count;i++)game.spawnQueue.push({boss:false});
 if(game.wave%5===0){game.spawnQueue.push({boss:true});setMessage(`👑 <b>Wave ${game.wave} — BOSS WAVE!</b> The MEGA ROT KING is coming!`);game.shake=Math.max(game.shake,8)}
-else setMessage(`🌊 <b>Wave ${game.wave} started!</b> Defend the tacos!`);
+else setMessage(`🌊 <b>Wave ${game.wave} started!</b> Defend the tacos!`);if(game.wave%5===0)sfx.boss();else sfx.wave();
 updateUI()}
 function spawnNext(){const n=game.spawnQueue.shift();if(n)game.enemies.push(makeEnemy(game.wave,n.boss))}
 function burst(x,y,color,amount=18,power=150){for(let i=0;i<amount;i++){const a=Math.random()*Math.PI*2,s=35+Math.random()*power;game.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-35,life:0.45+Math.random()*0.65,maxLife:1.1,size:2+Math.random()*5,color,gravity:190})}}
@@ -221,9 +227,9 @@ burst(enemy.x,enemy.y,enemy.boss?"#ff5964":"#ffd166",enemy.boss?90:24,enemy.boss
 ringBurst(enemy.x,enemy.y,enemy.boss?"#ffffff":"#6bf178",enemy.boss?95:42);
 addFloatingText(enemy.x,enemy.y-48,`+${earned} 🪙`,"#ffd166",enemy.boss?28:18);
 if(game.combo>0&&game.combo%10===0)addFloatingText(W/2,82,`🔥 ${game.combo} KILL COMBO! ×${comboMultiplier().toFixed(1)}`,"#ff9f1c",28);
-if(enemy.boss){game.shake=Math.max(game.shake,18);game.flash=0.35;setMessage("👑 <b>BOSS DESTROYED!</b> The taco stand survives another day!")}}
+sfx.kill(enemy.boss);if(!enemy.boss&&game.combo%5===0)sfx.coin();if(enemy.boss){game.shake=Math.max(game.shake,18);game.flash=0.35;setMessage("👑 <b>BOSS DESTROYED!</b> The taco stand survives another day!")}}
 function leakEnemy(enemy){
-enemy.dead=true;game.lives-=enemy.damage;game.combo=0;game.comboTimer=0;game.shake=Math.max(game.shake,enemy.boss?22:12);game.flash=0.45;
+sfx.leak();enemy.dead=true;game.lives-=enemy.damage;game.combo=0;game.comboTimer=0;game.shake=Math.max(game.shake,enemy.boss?22:12);game.flash=0.45;
 burst(858,420,"#ff5964",enemy.boss?80:35,240);addFloatingText(815,360,`-${enemy.damage} ❤️`,"#ff5964",28);
 setMessage(`💥 A <b>${enemy.name}</b> stole some tacos! You lost ${enemy.damage} ${enemy.damage===1?"life":"lives"}.`);
 if(game.lives<=0){game.lives=0;endGame()}}
@@ -232,9 +238,9 @@ if(game.over)return;game.over=true;game.waveActive=false;
 if(game.wave>game.best){game.best=game.wave;localStorage.setItem("tacoRotBestWave",String(game.best))}
 ui.finalStats.innerHTML=`You survived to <b>Wave ${game.wave}</b>!`;
 ui.finalDetails.innerHTML=`🧟 Enemies defeated: <b>${game.kills}</b><br>🪙 Coins earned: <b>${game.totalEarned}</b><br>🔥 Best combo: <b>${game.bestCombo}</b><br>🏆 Best wave: <b>${game.best}</b><br>✨ Secret found: <b>${game.secretFound?"YES! 👑":"Not this run"}</b>`;
-ui.gameOverScreen.classList.remove("hidden");game.shake=24;burst(W/2,H/2,"#ff5964",100,320);updateUI()}
+sfx.over();music.pause();ui.gameOverScreen.classList.remove("hidden");game.shake=24;burst(W/2,H/2,"#ff5964",100,320);updateUI()}
 function waveComplete(){
-game.waveActive=false;const bonus=50+game.wave*10;game.coins+=bonus;game.totalEarned+=bonus;
+sfx.clear();game.waveActive=false;const bonus=50+game.wave*10;game.coins+=bonus;game.totalEarned+=bonus;
 if(game.wave>game.best){game.best=game.wave;localStorage.setItem("tacoRotBestWave",String(game.best))}
 setMessage(`✅ <b>Wave ${game.wave} cleared!</b> Bonus: +${bonus} coins. Summon, upgrade, then start Wave ${game.wave+1}!`);
 burst(450,150,"#6bf178",45,210);addFloatingText(W/2,120,`WAVE CLEAR +${bonus} 🪙`,"#6bf178",27);updateUI()}
@@ -255,7 +261,7 @@ let bestTarget=null,bestProgress=-Infinity;
 for(const enemy of game.enemies){if(enemy.dead)continue;const dist=Math.hypot(enemy.x-defender.x,enemy.y-defender.y);if(dist<=defender.range&&enemy.distanceTravelled>bestProgress){bestTarget=enemy;bestProgress=enemy.distanceTravelled}}
 defender.target=bestTarget;
 if(bestTarget&&defender.cooldown<=0){defender.cooldown=defender.fireRate;
-game.projectiles.push({x:defender.x,y:defender.y-18,target:bestTarget,speed:defender.projectileSpeed,damage:defender.damage,splash:defender.splash,color:defender.color,emoji:defender.id==="secret"?"✨":defender.id==="golden"?"🌮":defender.id==="pepper"?"🔥":"•",source:defender,radius:defender.rarity==="SECRET"?9:6,dead:false});
+sfx.shoot();game.projectiles.push({x:defender.x,y:defender.y-18,target:bestTarget,speed:defender.projectileSpeed,damage:defender.damage,splash:defender.splash,color:defender.color,emoji:defender.id==="secret"?"✨":defender.id==="golden"?"🌮":defender.id==="pepper"?"🔥":"•",source:defender,radius:defender.rarity==="SECRET"?9:6,dead:false});
 burst(defender.x,defender.y-22,defender.color,3,55)}}
 for(const p of game.projectiles){
 if(!p.target||p.target.dead){p.dead=true;continue}
@@ -386,13 +392,57 @@ const d=game.selectedDefender;if(!d||game.over)return;
 const cost=upgradeCost(d);
 if(cost===null){setMessage("⭐ That defender is already MAX LEVEL!");return}
 if(game.coins<cost){setMessage(`❌ Upgrade costs ${cost} coins.`);return}
-game.coins-=cost;d.level++;d.upgradeCostValue=d.level>=5?null:Math.round(cost*1.55);d.damage*=1.48;d.range*=1.07;d.fireRate*=0.92;d.splash=d.splash?d.splash*1.12:0;
-burst(d.x,d.y,"#ffd166",55,230);ringBurst(d.x,d.y,"#ffffff",68);
+game.coins-=cost;d.invested=(d.invested||50)+cost;d.level++;d.upgradeCostValue=d.level>=5?null:Math.round(cost*1.55);d.damage*=1.48;d.range*=1.07;d.fireRate*=0.92;d.splash=d.splash?d.splash*1.12:0;
+sfx.upgrade();burst(d.x,d.y,"#ffd166",55,230);ringBurst(d.x,d.y,"#ffffff",68);
 addFloatingText(d.x,d.y-62,`⬆️ LEVEL ${d.level}!`,"#ffd166",25);game.shake=Math.max(game.shake,5);
 setMessage(`⬆️ <b>${d.emoji} ${d.name}</b> upgraded to <b>Level ${d.level}</b>!`);updateUI()}
+
+// ---- Audio: synthesized SFX + Suno background music (music.mp3) ----
+let audioCtx=null,muted=false,lastShootSfx=0;
+const music=new Audio("music.mp3");music.loop=true;music.volume=0.32;music.preload="auto";
+function ensureAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume()}
+function tone(freq,dur=0.12,type="square",vol=0.08,slideTo=null,delay=0){
+if(muted||!audioCtx)return;const t0=audioCtx.currentTime+delay;
+const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+o.type=type;o.frequency.setValueAtTime(freq,t0);
+if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur);
+g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+o.connect(g).connect(audioCtx.destination);o.start(t0);o.stop(t0+dur+0.02)}
+function noiseBurst(dur=0.15,vol=0.12,delay=0){
+if(muted||!audioCtx)return;const t0=audioCtx.currentTime+delay;
+const len=Math.floor(audioCtx.sampleRate*dur),buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),ch=buf.getChannelData(0);
+for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);
+const src=audioCtx.createBufferSource();src.buffer=buf;
+const g=audioCtx.createGain();g.gain.value=vol;const f=audioCtx.createBiquadFilter();f.type="lowpass";f.frequency.value=900;
+src.connect(f).connect(g).connect(audioCtx.destination);src.start(t0)}
+const sfx={
+click(){tone(660,0.06,"square",0.05)},
+shoot(){const now=performance.now();if(now-lastShootSfx<90)return;lastShootSfx=now;tone(880+Math.random()*220,0.07,"square",0.025,420)},
+kill(boss){tone(boss?220:520,0.14,"triangle",0.09,boss?60:980);if(boss)noiseBurst(0.4,0.16)},
+coin(){tone(1320,0.07,"sine",0.05);tone(1760,0.1,"sine",0.045,null,0.06)},
+rollTick(){tone(500+Math.random()*500,0.05,"square",0.04)},
+reveal(rarity){const base=rarity==="SECRET"?880:rarity==="Mythic"?740:rarity==="Legendary"?660:rarity==="Epic"?587:rarity==="Rare"?523:440;
+[0,4,7,12].forEach((n,i)=>tone(base*Math.pow(2,n/12),0.16,"triangle",0.09,null,i*0.09))},
+place(){tone(392,0.1,"triangle",0.09);tone(587,0.14,"triangle",0.09,null,0.08)},
+upgrade(){[523,659,784,1047].forEach((f,i)=>tone(f,0.14,"triangle",0.09,null,i*0.08))},
+sell(){tone(1047,0.1,"sine",0.08,1568);tone(1568,0.14,"sine",0.07,null,0.09)},
+leak(){tone(196,0.3,"sawtooth",0.11,98);noiseBurst(0.2,0.1)},
+wave(){tone(440,0.12,"square",0.07);tone(440,0.12,"square",0.07,null,0.16);tone(660,0.2,"square",0.08,null,0.32)},
+boss(){tone(110,0.5,"sawtooth",0.12,55);tone(117,0.5,"sawtooth",0.1,58,0.1)},
+clear(){[523,659,784].forEach((f,i)=>tone(f,0.18,"triangle",0.09,null,i*0.11))},
+over(){[392,330,262,196].forEach((f,i)=>tone(f,0.28,"triangle",0.1,null,i*0.22))}
+};
+function startMusic(){ensureAudio();if(!muted)music.play().catch(()=>{})}
+function sellSelected(){
+const d=game.selectedDefender;if(!d||game.over)return;
+const value=sellValue(d);game.coins+=value;
+game.defenders=game.defenders.filter(x=>x!==d);
+burst(d.x,d.y,"#ffd166",30,170);addFloatingText(d.x,d.y-50,`+${value} 🪙`,"#ffd166",22);
+setMessage(`💰 Sold <b>${d.emoji} ${d.name}</b> for <b>${value} coins</b>. Tile is free again!`);
+game.selectedDefender=null;sfx.sell();updateUI()}
 function startGame(){
 const best=game.best;game=freshGame();game.best=best;game.started=true;
-ui.startScreen.classList.add("hidden");ui.gameOverScreen.classList.add("hidden");
+ui.startScreen.classList.add("hidden");ui.gameOverScreen.classList.add("hidden");startMusic();sfx.click();
 setMessage("🎲 Summon your first defender for 50 coins, place it on a glowing tile, then start Wave 1!");updateUI()}
 function togglePause(){if(!game.started||game.over)return;game.paused=!game.paused;setMessage(game.paused?"⏸ Game paused.":"▶ Game resumed!");updateUI()}
 function toggleSpeed(){if(!game.started||game.over)return;game.speed=game.speed===1?2:1;setMessage(game.speed===2?"⏩ Double speed activated!":"▶ Normal speed.");updateUI()}
@@ -401,6 +451,8 @@ ui.waveBtn.addEventListener("click",startWave);
 ui.pauseBtn.addEventListener("click",togglePause);
 ui.speedBtn.addEventListener("click",toggleSpeed);
 ui.upgradeBtn.addEventListener("click",upgradeSelected);
+ui.sellBtn.addEventListener("click",sellSelected);
+ui.muteBtn.addEventListener("click",()=>{muted=!muted;ui.muteBtn.textContent=muted?"🔇":"🔊";if(muted)music.pause();else startMusic()});
 ui.startBtn.addEventListener("click",startGame);
 ui.restartBtn.addEventListener("click",startGame);
 canvas.addEventListener("pointerdown",handleCanvasTap);
