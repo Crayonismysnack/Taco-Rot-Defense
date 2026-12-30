@@ -38,33 +38,35 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #upgradeBtn{width:100%;margin-top:8px;background:linear-gradient(180deg,#ffb3ba,var(--red));color:white}
 .keys{text-align:center;color:#bcd0e3;font-size:13px;margin:9px 0 2px}
 @media (max-width:650px){
-body{padding:6px 8px 10px}
-header{margin:0 0 6px}
-h1{font-size:24px}
+html,body{height:100dvh;overflow:hidden}
+body{padding:6px 8px}
+#game{display:flex;flex-direction:column;height:100%}
+header{margin:0 0 5px}
+h1{font-size:22px}
 .subtitle{display:none}
-#hud{grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:6px}
-.stat{padding:4px 1px;border-radius:9px}
+#hud{grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:5px}
+.stat{padding:3px 1px;border-radius:9px}
 .stat span{font-size:8.5px;letter-spacing:0}
 .stat b{font-size:14px}
-#canvasWrap{border-width:3px;border-radius:14px}
+#canvasWrap{border-width:3px;border-radius:14px;width:min(100%,calc(40dvh * 900 / 560));margin:0 auto}
 .overlay{position:fixed;inset:0;padding:16px;z-index:20}
 .card{padding:18px 16px;border-radius:20px;max-height:100%;overflow-y:auto;width:100%}
 .card h2{font-size:27px}
 .card p{font-size:14px}
 .instructions{font-size:13.5px;padding:11px 13px;margin:11px 0;line-height:1.55}
 .bigBtn{font-size:19px;padding:15px}
-#controls{grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
-#controls button{min-height:50px;padding:8px 6px;border-radius:13px;font-size:15px}
-#message{min-height:0;margin-top:8px;padding:9px 11px;font-size:13.5px}
-#selectedInfo{min-height:0;margin-top:6px;padding:8px 11px;font-size:13px}
-#upgradeBtn{min-height:48px;margin-top:6px;font-size:15px}
+#controls{grid-template-columns:1.25fr 1.1fr .8fr .7fr;gap:6px;margin-top:7px}
+#controls button{min-height:52px;padding:6px 3px;border-radius:12px;font-size:13.5px;line-height:1.2}
+#message{min-height:0;margin-top:7px;padding:8px 10px;font-size:13px}
+#selectedInfo{min-height:0;margin-top:5px;padding:7px 10px;font-size:12.5px}
+#upgradeBtn{min-height:46px;margin-top:5px;font-size:14.5px}
 .keys{display:none}
 }
 </style>
 </head>
 <body>
 <main id="game">
-<header><h1>🌮 Taco Rot Defense</h1><div class="subtitle">Summon. Place. Upgrade. Protect the tacos.</div></header>
+<header><h1>🌮 Taco Rot Defense <small style="font-size:11px;opacity:.6">v1.3</small></h1><div class="subtitle">Summon. Place. Upgrade. Protect the tacos.</div></header>
 <section id="hud">
 <div class="stat"><span>Coins</span><b id="coins">0</b></div>
 <div class="stat"><span>Lives</span><b id="lives">0</b></div>
